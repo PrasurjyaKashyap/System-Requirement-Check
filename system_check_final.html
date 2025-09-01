@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>System Requirement Check</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 30px; max-width: 600px; margin: auto; }
+    h1, h2 { color: #333; }
+    label { display: block; margin-top: 15px; font-weight: bold; }
+    input, button {
+      padding: 10px;
+      font-size: 1em;
+      margin-top: 5px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    button { background-color: #007bff; color: white; border: none; cursor: pointer; margin-top: 20px; }
+    button:hover { background-color: #0056b3; }
+    #resultBox {
+      border: 2px dashed #999;
+      padding: 20px;
+      margin-top: 30px;
+      background-color: #f9f9f9;
+    }
+    ul { list-style: none; padding-left: 0; }
+    li { margin: 10px 0; }
+    .pass { color: green; }
+    .fail { color: red; }
+    #status { font-size: 1.3em; margin-top: 15px; }
+    .note { font-size: 0.9em; color: #666; margin-top: 25px; }
+  </style>
+</head>
+<body>
+
+  <h1>System Requirement Check</h1>
+  <p>Please fill the details below. The system check will run automatically, and you'll see your result for screenshot submission.</p>
+
+  <form id="userForm">
+    <label>Email:
+      <input type="email" id="email" required placeholder="your.email@example.com" />
+    </label>
+    <label>Supply Unit Name:
+      <input type="text" id="unit" required placeholder="e.g., Mumbai DC" />
+    </label>
+    <label>Supply Unit Code:
+      <input type="text" id="code" required placeholder="e.g., MUM001" />
+    </label>
+    <button type="submit">Run System Check</button>
+  </form>
+
+  <div id="resultBox" style="display:none;"></div>
+  <p class="note">📸 Once the results appear, take a screenshot and upload it in the form.</p>
+
+  <script>
+    function getDeviceType() {
+      return /Mobi|Android/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop/Laptop';
+    }
+
+    function isChrome() {
+      return /Chrome/.test(navigator.userAgent) && !/Edg|OPR/.test(navigator.userAgent);
+    }
+
+    async function checkSpeed() {
+      const imageAddr = "https://upload.wikimedia.org/wikipedia/commons/3/3f/Fronalpstock_big.jpg";
+      const downloadSizeBits = 3875200 * 8; // approx 3.7 MB in bits
+
+      const startTime = performance.now();
+      try {
+        await fetch(imageAddr, { cache: "no-store" });
+      } catch {
+        return 0;
+      }
+      const endTime = performance.now();
+
+      const durationSeconds = (endTime - startTime) / 1000;
+      const speedBps = downloadSizeBits / durationSeconds;
+      const speedMbps = speedBps / (1024 * 1024);
+      return speedMbps.toFixed(2);
+    }
+
+    document.getElementById('userForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+
+      const email = document.getElementById('email').value.trim();
+      const unit = document.getElementById('unit').value.trim();
+      const code = document.getElementById('code').value.trim();
+
+      const device = getDeviceType();
+      const isLaptop = device !== "Mobile";
+      const chrome = isChrome();
+      const speed = await checkSpeed();
+      const speedOk = parseFloat(speed) >= 10;
+
+      const passed = isLaptop && chrome && speedOk;
+
+      const resultBox = document.getElementById('resultBox');
+      resultBox.style.display = 'block';
+
+      resultBox.innerHTML = `
+        <h2>System Check Result</h2>
+        <ul>
+          <li><strong>Email:</strong> ${email}</li>
+          <li><strong>Supply Unit Name:</strong> ${unit}</li>
+          <li><strong>Supply Unit Code:</strong> ${code}</li>
+          <li><strong>Device Type:</strong> ${device} ${isLaptop ? '✅ <span class="pass">OK</span>' : '❌ <span class="fail">Not OK</span>'}</li>
+          <li><strong>Browser:</strong> ${chrome ? '✅ Chrome detected <span class="pass">OK</span>' : '❌ Not Chrome <span class="fail">Not OK</span>'}</li>
+          <li><strong>Internet Speed:</strong> ${speed} Mbps ${speedOk ? '✅ <span class="pass">OK</span>' : '❌ <span class="fail">Too Slow</span>'}</li>
+        </ul>
+        <div id="status" class="${passed ? 'pass' : 'fail'}">
+          Overall Status: ${passed ? '✅ Pass' : '❌ Fail'}
+        </div>
+      `;
+    });
+  </script>
+</body>
+</html>
